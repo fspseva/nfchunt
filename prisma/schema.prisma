@@ -11,48 +11,39 @@ model Tag {
   id          String   @id @default(uuid())
   uid         String   @unique @db.VarChar(14)
   name        String   @db.VarChar(255)
-  hint        String?  @db.Text
   aesKey      String   @db.VarChar(32)
-  latitude    Float?
-  longitude   Float?
-  supply      Int      @default(1)
+  supply      Int      @default(0)
   active      Boolean  @default(true)
   lastCounter Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  tapLogs     TapLog[]
   redemptions Redemption[]
 
   @@map("tags")
 }
 
-model Player {
-  id        String   @id @default(uuid())
-  nickname  String   @unique @db.VarChar(50)
-  email     String?  @unique @db.VarChar(255)
-  pinHash   String   @db.VarChar(255)
-  score     Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model TapLog {
+  id         String   @id @default(uuid())
+  tagId      String
+  counter    Int
+  valid      Boolean
+  failReason String?  @db.VarChar(50)
+  createdAt  DateTime @default(now())
 
-  redemptions Redemption[]
+  tag Tag @relation(fields: [tagId], references: [id])
 
-  @@map("players")
+  @@map("tap_logs")
 }
 
 model Redemption {
   id        String   @id @default(uuid())
   tagId     String
-  playerId  String
-  counter   Int
-  latitude  Float?
-  longitude Float?
   createdAt DateTime @default(now())
 
-  tag    Tag    @relation(fields: [tagId], references: [id])
-  player Player @relation(fields: [playerId], references: [id])
+  tag Tag @relation(fields: [tagId], references: [id])
 
-  @@unique([tagId, playerId])
   @@map("redemptions")
 }
 

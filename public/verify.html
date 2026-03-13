@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>HUITL — Verification</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,system-ui,sans-serif;background:#0a0a0a;color:#e5e5e5;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem}
+    .card{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:2.5rem;width:100%;max-width:420px;text-align:center}
+    .icon{font-size:3rem;margin-bottom:1rem}
+    h1{font-size:1.4rem;margin-bottom:1.5rem;letter-spacing:.03em;color:#9ca3af}
+    .status{display:inline-block;padding:.4rem 1.2rem;border-radius:6px;font-size:1.1rem;font-weight:700;margin-bottom:1.5rem}
+    .s-valid{background:#14532d;color:#22c55e;border:1px solid #22c55e}
+    .s-invalid{background:#7f1d1d;color:#ef4444;border:1px solid #ef4444}
+    .s-replay{background:#78350f;color:#f59e0b;border:1px solid #f59e0b}
+    .s-error{background:#7f1d1d;color:#fca5a5;border:1px solid #ef4444}
+    .details{text-align:left;background:#111;border:1px solid #282828;border-radius:10px;padding:1rem 1.2rem;margin-top:1rem}
+    .row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid #1f1f1f;font-size:.9rem}
+    .row:last-child{border-bottom:none}
+    .label{color:#6b7280}
+    .value{color:#e5e5e5;font-family:monospace;font-size:.85rem;text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+    .msg{color:#9ca3af;font-size:.9rem;margin-top:1rem;line-height:1.5}
+    .footer{font-family:monospace;font-size:.75rem;color:#4b5563;margin-top:2rem}
+    .btn{display:block;width:100%;padding:.85rem;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:1.2rem;transition:opacity .2s}
+    .btn-redeem{background:#22c55e;color:#0a0a0a}
+    .btn-redeem:hover{opacity:.9}
+    .btn-disabled{background:#333;color:#6b7280;cursor:not-allowed}
+    .redeem-msg{font-size:.85rem;margin-top:.75rem;padding:.5rem;border-radius:6px}
+    .redeem-ok{background:#14532d;color:#86efac}
+    .redeem-err{background:#7f1d1d;color:#fca5a5}
+    .redeem-done{background:#1e293b;color:#94a3b8}
+    a{color:#22c55e;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="card" id="card"></div>
+  <div class="footer">HUITL Protocol</div>
+
+<script>
+  const p = new URLSearchParams(location.search);
+  const status = p.get('status') || 'error';
+  const card = document.getElementById('card');
+  const esc = t => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML };
+
+  if (status === 'valid') {
+    const tagId = p.get('tag_id') || '';
+    const name = p.get('tag_name') || 'Unknown';
+    const uid = p.get('uid') || '—';
+    const counter = p.get('counter') || '—';
+    const ts = p.get('ts') ? new Date(parseInt(p.get('ts'))).toLocaleString() : '—';
+    const supply = p.get('supply') ? parseInt(p.get('supply')) : 0;
+    const redeemed = p.get('redeemed') ? parseInt(p.get('redeemed')) : 0;
+    const hasSupply = supply > 0;
+    const depleted = hasSupply && redeemed >= supply;
+    const alreadyRedeemed = localStorage.getItem('huitl_redeemed_' + tagId) === '1';
+
+    let supplyRow = '';
+    if (hasSupply) {
+      supplyRow = `<div class="row"><span class="label">Available</span><span class="value">${supply - redeemed} / ${supply}</span></div>`;
+    }
+
+    let redeemSection = '';
+    if (depleted) {
+      redeemSection = `<div class="redeem-msg redeem-err">Supply depleted — no more redemptions available.</div>`;
+    } else if (alreadyRedeemed) {
+      redeemSection = `<div class="redeem-msg redeem-done">You already redeemed this tag.</div>`;
+    } else {
+      redeemSection = `<button class="btn btn-redeem" id="redeemBtn" onclick="redeem()">Redeem</button><div id="redeemMsg"></div>`;
+    }
+
+    card.innerHTML = `
+      <div class="icon">&#x2714;</div>
+      <h1>VERIFICATION RESULT</h1>
+      <div class="status s-valid">AUTHENTIC</div>
+      <div class="details">
+        <div class="row"><span class="label">Tag</span><span class="value">${esc(name)}</span></div>
+        <div class="row"><span class="label">Chip UID</span><span class="value">${esc(uid)}</span></div>
+        <div class="row"><span class="label">Read #</span><span class="value">${esc(counter)}</span></div>
+        ${supplyRow}
+        <div class="row"><span class="label">Verified</span><span class="value">${esc(ts)}</span></div>
+      </div>
+      ${redeemSection}`;
+
+    window.redeem = async function() {
+      const btn = document.getElementById('redeemBtn');
+      const msg = document.getElementById('redeemMsg');
+      btn.disabled = true;
+      btn.className = 'btn btn-disabled';
+      btn.textContent = 'Redeeming...';
+
+      try {
+        const r = await fetch('/api/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tag_id: tagId }),
+        });
+        const d = await r.json();
+
+        if (d.status === 'ok') {
+          localStorage.setItem('huitl_redeemed_' + tagId, '1');
+          btn.style.display = 'none';
+          msg.className = 'redeem-msg redeem-ok';
+          msg.innerHTML = 'Redeemed!' + (d.remaining !== null ? ' (' + d.remaining + ' remaining)' : '');
+        } else if (d.status === 'depleted') {
+          btn.style.display = 'none';
+          msg.className = 'redeem-msg redeem-err';
+          msg.textContent = 'Supply depleted — no more redemptions available.';
+        } else {
+          btn.style.display = 'none';
+          msg.className = 'redeem-msg redeem-err';
+          msg.textContent = d.error || 'Redemption failed.';
+        }
+      } catch (e) {
+        msg.className = 'redeem-msg redeem-err';
+        msg.textContent = 'Network error. Try again.';
+        btn.className = 'btn btn-redeem';
+        btn.disabled = false;
+        btn.textContent = 'Redeem';
+      }
+    };
+
+  } else if (status === 'replay') {
+    const name = p.get('tag_name') || '';
+    card.innerHTML = `
+      <div class="icon">&#x26A0;</div>
+      <h1>VERIFICATION RESULT</h1>
+      <div class="status s-replay">STALE READ</div>
+      <p class="msg">This read has already been seen${name ? ' for <strong>' + esc(name) + '</strong>' : ''}.<br>Tap the chip again for a fresh verification.</p>`;
+  } else if (status === 'invalid') {
+    card.innerHTML = `
+      <div class="icon">&#x2718;</div>
+      <h1>VERIFICATION RESULT</h1>
+      <div class="status s-invalid">FAILED</div>
+      <p class="msg">Could not verify this chip.<br>It may be unregistered or counterfeit.</p>`;
+  } else {
+    card.innerHTML = `
+      <div class="icon">&#x2718;</div>
+      <h1>VERIFICATION RESULT</h1>
+      <div class="status s-error">ERROR</div>
+      <p class="msg">An unexpected error occurred during verification.</p>`;
+  }
+</script>
+</body>
+</html>

@@ -69,9 +69,10 @@ export function decryptPiccData(key: Buffer, enc: Buffer): PICCData {
   const d = crypto.createDecipheriv("aes-128-cbc", key, ZERO);
   d.setAutoPadding(false);
   const dec = Buffer.concat([d.update(enc), d.final()]);
+  // PICCData format: [0xC7 tag byte] [7-byte UID] [3-byte ReadCtr LE] [padding]
   return {
-    uid: dec.subarray(0, 7).toString("hex").toUpperCase(),
-    readCounter: dec.readUIntLE(7, 3),
+    uid: dec.subarray(1, 8).toString("hex").toUpperCase(),
+    readCounter: dec.readUIntLE(8, 3),
   };
 }
 
@@ -102,10 +103,11 @@ export function parseSunUrl(fullUrl: string) {
   if (!piccHex || piccHex.length !== 32 || !cmacHex || cmacHex.length !== 16) {
     throw new Error("URL invalida: falta picc_data ou cmac");
   }
+  const piccDataPos = fullUrl.indexOf(piccHex);
   const cmacPos = fullUrl.indexOf(cmacHex);
   return {
     encPiccData: Buffer.from(piccHex, "hex"),
     cmac: Buffer.from(cmacHex, "hex"),
-    macInput: Buffer.from(fullUrl.substring(0, cmacPos), "ascii"),
+    macInput: Buffer.from(fullUrl.substring(piccDataPos, cmacPos), "ascii"),
   };
 }
