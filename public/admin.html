@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Caça ao Tesouro</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,system-ui,sans-serif;background:#0a0a0a;color:#e5e5e5;padding:2rem 1rem}
+    .wrap{max-width:800px;margin:0 auto}
+    h1{font-size:1.4rem;margin-bottom:1rem}
+    h2{font-size:1rem;margin:1.5rem 0 .75rem;color:#fbbf24}
+    #login{max-width:350px;margin:4rem auto}
+    .fg{margin-bottom:1rem}
+    .fg label{display:block;font-size:.85rem;color:#9ca3af;margin-bottom:.3rem}
+    .fg input,.fg select{width:100%;padding:.65rem;border:1px solid #333;border-radius:8px;background:#1a1a1a;color:#e5e5e5;font-size:.95rem;outline:none}
+    .fg input:focus{border-color:#fbbf24}
+    button{padding:.65rem 1.2rem;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;background:#fbbf24;color:#0a0a0a}
+    .btn-sm{padding:.4rem .8rem;font-size:.8rem}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin:1rem 0}
+    .sc{background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:1rem;text-align:center}
+    .sc .n{font-size:2rem;font-weight:700;color:#fbbf24}
+    .sc .l{font-size:.8rem;color:#6b7280}
+    table{width:100%;border-collapse:collapse;margin:.5rem 0}
+    th,td{padding:.6rem;text-align:left;border-bottom:1px solid #222;font-size:.85rem}
+    th{color:#9ca3af;font-weight:500}
+    .mono{font-family:monospace;font-size:.78rem;color:#9ca3af}
+    .badge{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:600}
+    .b-on{background:#14532d;color:#86efac}.b-off{background:#7f1d1d;color:#fca5a5}
+    .msg{padding:.5rem;border-radius:6px;font-size:.85rem;margin:.5rem 0}
+    .msg.ok{background:#14532d;color:#86efac}.msg.err{background:#7f1d1d;color:#fca5a5}
+    .hidden{display:none}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login">
+    <h1>🔐 Admin</h1>
+    <div class="fg"><label>Username</label><input type="text" id="lu" value="admin"></div>
+    <div class="fg"><label>Password</label><input type="password" id="lp"></div>
+    <button onclick="doLogin()">Entrar</button>
+    <div id="lm"></div>
+  </div>
+
+  <div id="dash" class="hidden">
+    <h1>🏴‍☠️ Painel Admin</h1>
+    <div class="stats" id="stats"></div>
+
+    <h2>Criar nova tag</h2>
+    <div class="grid2">
+      <div class="fg"><label>Nome</label><input id="tn" placeholder="Praca Central"></div>
+      <div class="fg"><label>Supply</label><input id="ts" type="number" value="10" min="1"></div>
+      <div class="fg"><label>Latitude</label><input id="tla" type="number" step="any" placeholder="-23.55"></div>
+      <div class="fg"><label>Longitude</label><input id="tlo" type="number" step="any" placeholder="-46.63"></div>
+    </div>
+    <div class="fg"><label>Dica</label><input id="th" placeholder="Onde os pombos descansam..."></div>
+    <button onclick="createTag()">Criar tag</button>
+    <div id="cm"></div>
+
+    <h2>Tags</h2>
+    <table><thead><tr><th>Nome</th><th>UID</th><th>Supply</th><th>Status</th><th>Key</th></tr></thead><tbody id="tb"></tbody></table>
+
+    <h2>Ultimos resgates</h2>
+    <table><thead><tr><th>Jogador</th><th>Tesouro</th><th>Quando</th></tr></thead><tbody id="rb"></tbody></table>
+  </div>
+</div>
+<script>
+  let tk=localStorage.getItem('adm_tk');
+  if(tk)showDash();
+  const esc=t=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML};
+  const hdr=()=>({Authorization:`Bearer ${tk}`,'Content-Type':'application/json'});
+
+  async function doLogin(){
+    try{
+      const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('lu').value,password:document.getElementById('lp').value})});
+      const d=await r.json();
+      if(d.token){tk=d.token;localStorage.setItem('adm_tk',tk);showDash()}
+      else document.getElementById('lm').innerHTML='<div class="msg err">Credenciais invalidas</div>';
+    }catch{alert('Erro de conexao')}
+  }
+
+  async function showDash(){
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('dash').classList.remove('hidden');
+    await Promise.all([loadStats(),loadTags()]);
+  }
+
+  async function loadStats(){
+    const r=await fetch('/api/admin/stats',{headers:hdr()});
+    if(r.status===401){localStorage.removeItem('adm_tk');location.reload();return}
+    const d=await r.json();
+    document.getElementById('stats').innerHTML=`
+      <div class="sc"><div class="n">${d.totalTags}</div><div class="l">Tags</div></div>
+      <div class="sc"><div class="n">${d.totalPlayers}</div><div class="l">Jogadores</div></div>
+      <div class="sc"><div class="n">${d.totalRedemptions}</div><div class="l">Resgates</div></div>
+      <div class="sc"><div class="n">${d.activeTags}</div><div class="l">Ativas</div></div>`;
+    document.getElementById('rb').innerHTML=d.recentRedemptions.map(r=>`<tr><td>${esc(r.player)}</td><td>${esc(r.tag)}</td><td>${new Date(r.createdAt).toLocaleString('pt-BR')}</td></tr>`).join('')||'<tr><td colspan="3" style="color:#6b7280">Nenhum resgate</td></tr>';
+  }
+
+  async function loadTags(){
+    const r=await fetch('/api/admin/tags',{headers:hdr()});
+    const tags=await r.json();
+    document.getElementById('tb').innerHTML=tags.map(t=>`<tr>
+      <td>${esc(t.name)}</td>
+      <td class="mono">${t.uid.substring(0,8)}…</td>
+      <td>${t.redeemed}/${t.supply}</td>
+      <td><span class="badge ${t.active?'b-on':'b-off'}">${t.active?'Ativa':'Off'}</span></td>
+      <td><button class="btn-sm" onclick="copyKey('${t.aesKey}','${t.id}')">Key</button></td>
+    </tr>`).join('')||'<tr><td colspan="5" style="color:#6b7280">Nenhuma tag</td></tr>';
+  }
+
+  async function createTag(){
+    const name=document.getElementById('tn').value.trim();
+    if(!name)return;
+    const body={name,supply:document.getElementById('ts').value,hint:document.getElementById('th').value.trim()||undefined,latitude:parseFloat(document.getElementById('tla').value)||undefined,longitude:parseFloat(document.getElementById('tlo').value)||undefined};
+    const r=await fetch('/api/admin/tags',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
+    const d=await r.json();
+    if(r.ok){
+      document.getElementById('cm').innerHTML=`<div class="msg ok">Tag criada!<br>AES Key: <strong class="mono">${d.aesKey}</strong><br>Copia essa key, voce vai precisar pra configurar o chip.</div>`;
+      loadTags();loadStats();
+    }else document.getElementById('cm').innerHTML=`<div class="msg err">${esc(d.error)}</div>`;
+  }
+
+  function copyKey(key,id){
+    navigator.clipboard.writeText(key);
+    alert(`Key copiada!\n\nTag ID: ${id}\nAES Key: ${key}\n\nUsa essa key no passo de configuracao do chip.`);
+  }
+</script>
+</body>
+</html>

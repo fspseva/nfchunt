@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tag {
+  id          String   @id @default(uuid())
+  uid         String   @unique @db.VarChar(14)
+  name        String   @db.VarChar(255)
+  hint        String?  @db.Text
+  aesKey      String   @db.VarChar(32)
+  latitude    Float?
+  longitude   Float?
+  supply      Int      @default(1)
+  active      Boolean  @default(true)
+  lastCounter Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  redemptions Redemption[]
+
+  @@map("tags")
+}
+
+model Player {
+  id        String   @id @default(uuid())
+  nickname  String   @unique @db.VarChar(50)
+  email     String?  @unique @db.VarChar(255)
+  pinHash   String   @db.VarChar(255)
+  score     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  redemptions Redemption[]
+
+  @@map("players")
+}
+
+model Redemption {
+  id        String   @id @default(uuid())
+  tagId     String
+  playerId  String
+  counter   Int
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  tag    Tag    @relation(fields: [tagId], references: [id])
+  player Player @relation(fields: [playerId], references: [id])
+
+  @@unique([tagId, playerId])
+  @@map("redemptions")
+}
+
+model AdminUser {
+  id        String   @id @default(uuid())
+  username  String   @unique @db.VarChar(50)
+  passHash  String   @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@map("admin_users")
+}

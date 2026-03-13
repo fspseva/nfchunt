@@ -1,0 +1,8 @@
+{
+  "buildCommand": "prisma generate",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/tap", "destination": "/api/tap" },
+    { "source": "/(.*)", "destination": "/public/$1" }
+  ]
+}
