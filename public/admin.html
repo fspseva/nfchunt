@@ -1,147 +1,210 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HUITL Admin</title>
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:-apple-system,system-ui,sans-serif;background:#0a0a0a;color:#e5e5e5;padding:2rem 1rem}
-    .wrap{max-width:800px;margin:0 auto}
-    h1{font-size:1.4rem;margin-bottom:1rem}
-    h2{font-size:1rem;margin:1.5rem 0 .75rem;color:#22c55e}
-    #login{max-width:350px;margin:4rem auto}
-    .fg{margin-bottom:1rem}
-    .fg label{display:block;font-size:.85rem;color:#9ca3af;margin-bottom:.3rem}
-    .fg input{width:100%;padding:.65rem;border:1px solid #333;border-radius:8px;background:#1a1a1a;color:#e5e5e5;font-size:.95rem;outline:none}
-    .fg input:focus{border-color:#22c55e}
-    button{padding:.65rem 1.2rem;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;background:#22c55e;color:#0a0a0a}
-    .btn-sm{padding:.4rem .8rem;font-size:.8rem}
-    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin:1rem 0}
-    .sc{background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:1rem;text-align:center}
-    .sc .n{font-size:2rem;font-weight:700;color:#22c55e}
-    .sc .l{font-size:.8rem;color:#6b7280}
-    table{width:100%;border-collapse:collapse;margin:.5rem 0}
-    th,td{padding:.6rem;text-align:left;border-bottom:1px solid #222;font-size:.85rem}
-    th{color:#9ca3af;font-weight:500}
-    .mono{font-family:monospace;font-size:.78rem;color:#9ca3af}
-    .badge{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:600}
-    .b-on{background:#14532d;color:#86efac}.b-off{background:#7f1d1d;color:#fca5a5}
-    .b-ok{background:#14532d;color:#86efac}.b-fail{background:#7f1d1d;color:#fca5a5}
-    .msg{padding:.5rem;border-radius:6px;font-size:.85rem;margin:.5rem 0}
-    .msg.ok{background:#14532d;color:#86efac}.msg.err{background:#7f1d1d;color:#fca5a5}
-    .hidden{display:none}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUITL Admin</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        appBg: '#09090b',
+                        cardBg: '#1c1c1e',
+                        innerCardBg: '#121214',
+                        textMuted: '#8e8e93',
+                        textPrimary: '#e5e5ea',
+                        badgeGreen: '#1b8b3a',
+                        badgeBg: 'rgba(27, 139, 58, 0.1)',
+                        btnGreen: '#2dd46c',
+                        divider: '#2c2c2e',
+                        badgeRed: '#dc2626',
+                        badgeRedBg: 'rgba(220, 38, 38, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+    </style>
 </head>
-<body>
-<div class="wrap">
-  <div id="login">
-    <h1>HUITL Admin</h1>
-    <div class="fg"><label>Username</label><input type="text" id="lu" value="admin"></div>
-    <div class="fg"><label>Password</label><input type="password" id="lp"></div>
-    <button onclick="doLogin()">Login</button>
-    <div id="lm"></div>
-  </div>
+<body class="bg-appBg text-textPrimary min-h-screen w-full font-sans selection:bg-btnGreen/30">
 
-  <div id="dash" class="hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h1>HUITL Admin</h1>
-      <button class="btn-sm" style="background:#333;color:#e5e5e5" onclick="localStorage.removeItem('adm_tk');location.reload()">Logout</button>
-    </div>
-    <div class="stats" id="stats"></div>
-
-    <h2>Register new tag</h2>
-    <div style="display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:end">
-      <div class="fg"><label>Name</label><input id="tn" placeholder="Tag label"></div>
-      <div class="fg"><label>Supply <span style="color:#6b7280;font-weight:400">(0 = unlimited)</span></label><input id="ts" type="number" value="0" min="0" style="width:100px"></div>
-    </div>
-    <button onclick="createTag()">Create</button>
-    <div id="cm"></div>
-
-    <h2>Tags</h2>
-    <div style="overflow-x:auto">
-    <table><thead><tr><th>Name</th><th>Tag ID</th><th>UID</th><th>Supply</th><th>Taps</th><th>Status</th><th>Key</th></tr></thead><tbody id="tb"></tbody></table>
+    <!-- Login -->
+    <div id="login" class="flex items-center justify-center min-h-screen px-4">
+        <div class="w-full max-w-[380px] bg-cardBg rounded-[28px] p-6 pb-8 flex flex-col items-center shadow-2xl shadow-black/50 border border-white/[0.02]">
+            <i class="ph ph-lock-key text-[#48484a] text-[48px] mb-5"></i>
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6] mb-6">HUITL ADMIN</h1>
+            <div class="w-full space-y-3 mb-6">
+                <input type="text" id="lu" value="admin" placeholder="Username" class="w-full bg-innerCardBg border border-divider/50 rounded-xl px-4 py-3.5 text-[15px] text-textPrimary placeholder-textMuted/50 outline-none focus:border-btnGreen/50 transition-colors font-mono">
+                <input type="password" id="lp" placeholder="Password" class="w-full bg-innerCardBg border border-divider/50 rounded-xl px-4 py-3.5 text-[15px] text-textPrimary placeholder-textMuted/50 outline-none focus:border-btnGreen/50 transition-colors font-mono">
+            </div>
+            <button onclick="doLogin()" class="w-full bg-btnGreen hover:bg-[#34e275] active:bg-[#28be5f] transition-colors text-black font-bold text-[17px] rounded-xl py-4 flex items-center justify-center tracking-wide">Login</button>
+            <div id="lm" class="w-full mt-3"></div>
+        </div>
     </div>
 
-    <h2>Recent taps</h2>
-    <table><thead><tr><th>Chip</th><th>Counter</th><th>Result</th><th>When</th></tr></thead><tbody id="rb"></tbody></table>
-  </div>
-</div>
+    <!-- Dashboard -->
+    <div id="dash" class="hidden max-w-[860px] mx-auto px-4 py-8">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6]">HUITL ADMIN</h1>
+            <button onclick="localStorage.removeItem('adm_tk');location.reload()" class="bg-innerCardBg hover:bg-divider/60 transition-colors text-textMuted text-[13px] font-semibold rounded-lg px-4 py-2 border border-divider/50 flex items-center gap-1.5">
+                <i class="ph ph-sign-out text-[16px]"></i> Logout
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8" id="stats"></div>
+
+        <!-- Create Tag -->
+        <div class="bg-cardBg rounded-[20px] p-5 border border-white/[0.02] shadow-xl shadow-black/30 mb-6">
+            <h2 class="text-btnGreen text-[13px] font-bold tracking-widest uppercase mb-4">Register new tag</h2>
+            <div class="flex gap-3 mb-4">
+                <input type="text" id="tn" placeholder="Tag label" class="flex-1 bg-innerCardBg border border-divider/50 rounded-xl px-4 py-3 text-[15px] text-textPrimary placeholder-textMuted/50 outline-none focus:border-btnGreen/50 transition-colors">
+                <div class="relative">
+                    <input type="number" id="ts" value="0" min="0" class="w-[90px] bg-innerCardBg border border-divider/50 rounded-xl px-4 py-3 text-[15px] text-textPrimary outline-none focus:border-btnGreen/50 transition-colors font-mono text-center">
+                    <span class="absolute -bottom-5 left-0 right-0 text-center text-[11px] text-textMuted">0 = unlimited</span>
+                </div>
+            </div>
+            <button onclick="createTag()" class="bg-btnGreen hover:bg-[#34e275] active:bg-[#28be5f] transition-colors text-black font-bold text-[15px] rounded-xl px-6 py-3 tracking-wide mt-2">Create</button>
+            <div id="cm" class="mt-3"></div>
+        </div>
+
+        <!-- Tags Table -->
+        <div class="bg-cardBg rounded-[20px] p-5 border border-white/[0.02] shadow-xl shadow-black/30 mb-6">
+            <h2 class="text-btnGreen text-[13px] font-bold tracking-widest uppercase mb-4">Tags</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-[14px]">
+                    <thead>
+                        <tr class="text-textMuted text-[12px] tracking-wider uppercase">
+                            <th class="text-left py-2 px-2 font-medium">Name</th>
+                            <th class="text-left py-2 px-2 font-medium">Tag ID</th>
+                            <th class="text-left py-2 px-2 font-medium">UID</th>
+                            <th class="text-left py-2 px-2 font-medium">Supply</th>
+                            <th class="text-center py-2 px-2 font-medium">Taps</th>
+                            <th class="text-center py-2 px-2 font-medium">Status</th>
+                            <th class="text-center py-2 px-2 font-medium">Key</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tb"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Taps -->
+        <div class="bg-cardBg rounded-[20px] p-5 border border-white/[0.02] shadow-xl shadow-black/30 mb-8">
+            <h2 class="text-btnGreen text-[13px] font-bold tracking-widest uppercase mb-4">Recent taps</h2>
+            <table class="w-full text-[14px]">
+                <thead>
+                    <tr class="text-textMuted text-[12px] tracking-wider uppercase">
+                        <th class="text-left py-2 px-2 font-medium">Tag</th>
+                        <th class="text-center py-2 px-2 font-medium">Counter</th>
+                        <th class="text-center py-2 px-2 font-medium">Result</th>
+                        <th class="text-right py-2 px-2 font-medium">When</th>
+                    </tr>
+                </thead>
+                <tbody id="rb"></tbody>
+            </table>
+        </div>
+
+        <div class="text-center text-[#48484a] font-mono text-[13px] tracking-widest mb-4">HUITL Protocol</div>
+    </div>
+
 <script>
-  let tk=localStorage.getItem('adm_tk');
-  if(tk)showDash();
-  const esc=t=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML};
-  const hdr=()=>({Authorization:`Bearer ${tk}`,'Content-Type':'application/json'});
+    let tk = localStorage.getItem('adm_tk');
+    if (tk) showDash();
+    const esc = t => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML };
+    const hdr = () => ({ Authorization: `Bearer ${tk}`, 'Content-Type': 'application/json' });
 
-  async function doLogin(){
-    try{
-      const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('lu').value,password:document.getElementById('lp').value})});
-      const d=await r.json();
-      if(d.token){tk=d.token;localStorage.setItem('adm_tk',tk);showDash()}
-      else document.getElementById('lm').innerHTML='<div class="msg err">Invalid credentials</div>';
-    }catch{alert('Connection error')}
-  }
+    async function doLogin() {
+        try {
+            const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('lu').value, password: document.getElementById('lp').value }) });
+            const d = await r.json();
+            if (d.token) { tk = d.token; localStorage.setItem('adm_tk', tk); showDash() }
+            else document.getElementById('lm').innerHTML = '<div class="text-center text-[14px] text-badgeRed bg-badgeRedBg rounded-xl py-2.5 px-4 border border-badgeRed/20">Invalid credentials</div>';
+        } catch { alert('Connection error') }
+    }
 
-  async function showDash(){
-    document.getElementById('login').classList.add('hidden');
-    document.getElementById('dash').classList.remove('hidden');
-    await Promise.all([loadStats(),loadTags()]);
-  }
+    async function showDash() {
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('dash').classList.remove('hidden');
+        await Promise.all([loadStats(), loadTags()]);
+    }
 
-  async function loadStats(){
-    const r=await fetch('/api/admin/stats',{headers:hdr()});
-    if(r.status===401){localStorage.removeItem('adm_tk');location.reload();return}
-    const d=await r.json();
-    document.getElementById('stats').innerHTML=`
-      <div class="sc"><div class="n">${d.totalTags}</div><div class="l">Tags</div></div>
-      <div class="sc"><div class="n">${d.activeTags}</div><div class="l">Active</div></div>
-      <div class="sc"><div class="n">${d.totalTaps}</div><div class="l">Total taps</div></div>
-      <div class="sc"><div class="n">${d.validTaps}</div><div class="l">Valid taps</div></div>`;
-    document.getElementById('rb').innerHTML=d.recentTaps.map(t=>`<tr>
-      <td>${esc(t.tag)}</td>
-      <td class="mono">${t.counter}</td>
-      <td><span class="badge ${t.valid?'b-ok':'b-fail'}">${t.valid?'Valid':t.failReason||'Failed'}</span></td>
-      <td>${new Date(t.createdAt).toLocaleString()}</td>
-    </tr>`).join('')||'<tr><td colspan="4" style="color:#6b7280">No taps yet</td></tr>';
-  }
+    async function loadStats() {
+        const r = await fetch('/api/admin/stats', { headers: hdr() });
+        if (r.status === 401) { localStorage.removeItem('adm_tk'); location.reload(); return }
+        const d = await r.json();
+        document.getElementById('stats').innerHTML = `
+            <div class="bg-cardBg rounded-2xl p-4 text-center border border-white/[0.02]"><div class="text-[28px] font-bold text-btnGreen font-mono">${d.totalTags}</div><div class="text-[12px] text-textMuted tracking-wider uppercase mt-1">Tags</div></div>
+            <div class="bg-cardBg rounded-2xl p-4 text-center border border-white/[0.02]"><div class="text-[28px] font-bold text-btnGreen font-mono">${d.activeTags}</div><div class="text-[12px] text-textMuted tracking-wider uppercase mt-1">Active</div></div>
+            <div class="bg-cardBg rounded-2xl p-4 text-center border border-white/[0.02]"><div class="text-[28px] font-bold text-btnGreen font-mono">${d.totalTaps}</div><div class="text-[12px] text-textMuted tracking-wider uppercase mt-1">Total taps</div></div>
+            <div class="bg-cardBg rounded-2xl p-4 text-center border border-white/[0.02]"><div class="text-[28px] font-bold text-btnGreen font-mono">${d.validTaps}</div><div class="text-[12px] text-textMuted tracking-wider uppercase mt-1">Valid taps</div></div>`;
+        document.getElementById('rb').innerHTML = d.recentTaps.map(t => `<tr class="border-b border-divider/30 last:border-0">
+            <td class="py-3 px-2 text-textPrimary">${esc(t.tag)}</td>
+            <td class="py-3 px-2 text-center font-mono text-textMuted">${t.counter}</td>
+            <td class="py-3 px-2 text-center"><span class="inline-block px-2.5 py-0.5 rounded text-[12px] font-bold tracking-wider ${t.valid ? 'bg-badgeBg text-[#2ea043] border border-badgeGreen/30' : 'bg-badgeRedBg text-badgeRed border border-badgeRed/30'}">${t.valid ? 'Valid' : t.failReason || 'Failed'}</span></td>
+            <td class="py-3 px-2 text-right font-mono text-[13px] text-textMuted">${new Date(t.createdAt).toLocaleString()}</td>
+        </tr>`).join('') || '<tr><td colspan="4" class="py-4 text-center text-textMuted">No taps yet</td></tr>';
+    }
 
-  async function loadTags(){
-    const r=await fetch('/api/admin/tags',{headers:hdr()});
-    if(r.status===401){localStorage.removeItem('adm_tk');location.reload();return}
-    const tags=await r.json();
-    document.getElementById('tb').innerHTML=tags.map(t=>`<tr>
-      <td>${esc(t.name)}</td>
-      <td class="mono" style="cursor:pointer" title="Click to copy" onclick="navigator.clipboard.writeText('${t.id}')">${t.id.substring(0,8)}…</td>
-      <td class="mono">${esc(t.uid)}</td>
-      <td><input type="number" min="0" value="${t.supply}" style="width:60px;padding:2px 4px;background:#1a1a1a;border:1px solid #333;border-radius:4px;color:#e5e5e5;font-size:.8rem" onchange="updateSupply('${t.id}',this.value)"> <span style="color:#6b7280;font-size:.75rem">${t.supply===0?'∞':t.redeemed+'/'+t.supply}</span></td>
-      <td>${t.taps}</td>
-      <td><span class="badge ${t.active?'b-on':'b-off'}">${t.active?'Active':'Off'}</span></td>
-      <td><button class="btn-sm" onclick="copyKey('${t.aesKey}','${t.id}')">Key</button></td>
-    </tr>`).join('')||'<tr><td colspan="7" style="color:#6b7280">No tags registered</td></tr>';
-  }
+    async function loadTags() {
+        const r = await fetch('/api/admin/tags', { headers: hdr() });
+        if (r.status === 401) { localStorage.removeItem('adm_tk'); location.reload(); return }
+        const tags = await r.json();
+        document.getElementById('tb').innerHTML = tags.map(t => `<tr class="border-b border-divider/30 last:border-0">
+            <td class="py-3 px-2 text-textPrimary font-medium">${esc(t.name)}</td>
+            <td class="py-3 px-2 font-mono text-[13px] text-textMuted cursor-pointer hover:text-textPrimary transition-colors" title="Click to copy" onclick="navigator.clipboard.writeText('${t.id}')">${t.id.substring(0, 8)}…</td>
+            <td class="py-3 px-2 font-mono text-[13px] text-textMuted tracking-tight">${esc(t.uid)}</td>
+            <td class="py-3 px-2">
+                <div class="flex items-center gap-2">
+                    <input type="number" min="0" value="${t.supply}" onchange="updateSupply('${t.id}',this.value)" class="w-[56px] bg-innerCardBg border border-divider/50 rounded-lg px-2 py-1.5 text-[13px] text-textPrimary font-mono text-center outline-none focus:border-btnGreen/50 transition-colors">
+                    <span class="text-[12px] text-textMuted font-mono">${t.supply === 0 ? '∞' : t.redeemed + '/' + t.supply}</span>
+                </div>
+            </td>
+            <td class="py-3 px-2 text-center font-mono text-textMuted">${t.taps}</td>
+            <td class="py-3 px-2 text-center"><span class="inline-block px-2.5 py-0.5 rounded text-[12px] font-bold tracking-wider ${t.active ? 'bg-badgeBg text-[#2ea043] border border-badgeGreen/30' : 'bg-badgeRedBg text-badgeRed border border-badgeRed/30'}">${t.active ? 'Active' : 'Off'}</span></td>
+            <td class="py-3 px-2 text-center"><button onclick="copyKey('${t.aesKey}','${t.id}')" class="bg-innerCardBg hover:bg-divider/60 transition-colors text-textMuted hover:text-textPrimary text-[12px] font-semibold rounded-lg px-3 py-1.5 border border-divider/50"><i class="ph ph-key text-[14px]"></i></button></td>
+        </tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-textMuted">No tags registered</td></tr>';
+    }
 
-  async function createTag(){
-    const name=document.getElementById('tn').value.trim();
-    if(!name)return;
-    const supply=parseInt(document.getElementById('ts').value)||0;
-    const r=await fetch('/api/admin/tags',{method:'POST',headers:hdr(),body:JSON.stringify({name,supply})});
-    const d=await r.json();
-    if(r.ok){
-      document.getElementById('cm').innerHTML=`<div class="msg ok">Tag registered!<br>AES Key: <strong class="mono">${d.aesKey}</strong><br>Run: <span class="mono">npm run provision:chip -- --tag-id=${d.id}</span></div>`;
-      loadTags();loadStats();
-    }else document.getElementById('cm').innerHTML=`<div class="msg err">${esc(d.error)}</div>`;
-  }
+    async function createTag() {
+        const name = document.getElementById('tn').value.trim();
+        if (!name) return;
+        const supply = parseInt(document.getElementById('ts').value) || 0;
+        const r = await fetch('/api/admin/tags', { method: 'POST', headers: hdr(), body: JSON.stringify({ name, supply }) });
+        const d = await r.json();
+        if (r.ok) {
+            document.getElementById('cm').innerHTML = `<div class="text-[14px] text-[#2ea043] bg-badgeBg rounded-xl py-3 px-4 border border-badgeGreen/20">Tag registered!<br>AES Key: <strong class="font-mono">${d.aesKey}</strong><br><span class="font-mono text-[13px]">npm run provision:chip -- --tag-id=${d.id}</span></div>`;
+            document.getElementById('tn').value = '';
+            loadTags(); loadStats();
+        } else document.getElementById('cm').innerHTML = `<div class="text-[14px] text-badgeRed bg-badgeRedBg rounded-xl py-2.5 px-4 border border-badgeRed/20">${esc(d.error)}</div>`;
+    }
 
-  async function updateSupply(id,val){
-    const supply=parseInt(val)||0;
-    const r=await fetch('/api/admin/tags',{method:'PATCH',headers:hdr(),body:JSON.stringify({id,supply})});
-    if(r.ok){loadTags();loadStats()}
-  }
+    async function updateSupply(id, val) {
+        const supply = parseInt(val) || 0;
+        const r = await fetch('/api/admin/tags', { method: 'PATCH', headers: hdr(), body: JSON.stringify({ id, supply }) });
+        if (r.ok) { loadTags(); loadStats() }
+    }
 
-  function copyKey(key,id){
-    navigator.clipboard.writeText(key);
-    alert(`Key copied!\n\nTag ID: ${id}\nAES Key: ${key}\n\nUse this key to provision the chip.`);
-  }
+    function copyKey(key, id) {
+        navigator.clipboard.writeText(key);
+        alert(`Key copied!\n\nTag ID: ${id}\nAES Key: ${key}\n\nUse this key to provision the chip.`);
+    }
 </script>
 </body>
 </html>

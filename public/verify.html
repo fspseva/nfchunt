@@ -1,145 +1,176 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>HUITL — Verification</title>
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:-apple-system,system-ui,sans-serif;background:#0a0a0a;color:#e5e5e5;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem}
-    .card{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:2.5rem;width:100%;max-width:420px;text-align:center}
-    .icon{font-size:3rem;margin-bottom:1rem}
-    h1{font-size:1.4rem;margin-bottom:1.5rem;letter-spacing:.03em;color:#9ca3af}
-    .status{display:inline-block;padding:.4rem 1.2rem;border-radius:6px;font-size:1.1rem;font-weight:700;margin-bottom:1.5rem}
-    .s-valid{background:#14532d;color:#22c55e;border:1px solid #22c55e}
-    .s-invalid{background:#7f1d1d;color:#ef4444;border:1px solid #ef4444}
-    .s-replay{background:#78350f;color:#f59e0b;border:1px solid #f59e0b}
-    .s-error{background:#7f1d1d;color:#fca5a5;border:1px solid #ef4444}
-    .details{text-align:left;background:#111;border:1px solid #282828;border-radius:10px;padding:1rem 1.2rem;margin-top:1rem}
-    .row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid #1f1f1f;font-size:.9rem}
-    .row:last-child{border-bottom:none}
-    .label{color:#6b7280}
-    .value{color:#e5e5e5;font-family:monospace;font-size:.85rem;text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis}
-    .msg{color:#9ca3af;font-size:.9rem;margin-top:1rem;line-height:1.5}
-    .footer{font-family:monospace;font-size:.75rem;color:#4b5563;margin-top:2rem}
-    .btn{display:block;width:100%;padding:.85rem;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:1.2rem;transition:opacity .2s}
-    .btn-redeem{background:#22c55e;color:#0a0a0a}
-    .btn-redeem:hover{opacity:.9}
-    .btn-disabled{background:#333;color:#6b7280;cursor:not-allowed}
-    .redeem-msg{font-size:.85rem;margin-top:.75rem;padding:.5rem;border-radius:6px}
-    .redeem-ok{background:#14532d;color:#86efac}
-    .redeem-err{background:#7f1d1d;color:#fca5a5}
-    .redeem-done{background:#1e293b;color:#94a3b8}
-    a{color:#22c55e;text-decoration:none}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>HUITL — Verification</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        appBg: '#09090b',
+                        cardBg: '#1c1c1e',
+                        innerCardBg: '#121214',
+                        textMuted: '#8e8e93',
+                        textPrimary: '#e5e5ea',
+                        badgeGreen: '#1b8b3a',
+                        badgeBg: 'rgba(27, 139, 58, 0.1)',
+                        btnGreen: '#2dd46c',
+                        divider: '#2c2c2e',
+                        badgeRed: '#dc2626',
+                        badgeRedBg: 'rgba(220, 38, 38, 0.1)',
+                        badgeYellow: '#f59e0b',
+                        badgeYellowBg: 'rgba(245, 158, 11, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+    </style>
 </head>
-<body>
-  <div class="card" id="card"></div>
-  <div class="footer">HUITL Protocol</div>
+<body class="bg-appBg text-textPrimary flex flex-col min-h-screen w-full font-sans selection:bg-btnGreen/30">
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-10 w-full">
+        <div class="w-full max-w-[420px] bg-cardBg rounded-[28px] p-6 pb-8 flex flex-col items-center shadow-2xl shadow-black/50 border border-white/[0.02]" id="card"></div>
+        <div class="mt-10 mb-4 text-[#48484a] font-mono text-[13px] tracking-widest text-center">HUITL Protocol</div>
+    </main>
 
 <script>
-  const p = new URLSearchParams(location.search);
-  const status = p.get('status') || 'error';
-  const card = document.getElementById('card');
-  const esc = t => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML };
+    const p = new URLSearchParams(location.search);
+    const status = p.get('status') || 'error';
+    const card = document.getElementById('card');
+    const esc = t => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML };
 
-  if (status === 'valid') {
-    const tagId = p.get('tag_id') || '';
-    const name = p.get('tag_name') || 'Unknown';
-    const uid = p.get('uid') || '—';
-    const counter = p.get('counter') || '—';
-    const ts = p.get('ts') ? new Date(parseInt(p.get('ts'))).toLocaleString() : '—';
-    const supply = p.get('supply') ? parseInt(p.get('supply')) : 0;
-    const redeemed = p.get('redeemed') ? parseInt(p.get('redeemed')) : 0;
-    const hasSupply = supply > 0;
-    const depleted = hasSupply && redeemed >= supply;
-    const alreadyRedeemed = localStorage.getItem('huitl_redeemed_' + tagId) === '1';
-
-    let supplyRow = '';
-    if (hasSupply) {
-      supplyRow = `<div class="row"><span class="label">Available</span><span class="value">${supply - redeemed} / ${supply}</span></div>`;
+    function row(label, value, last) {
+        return `<div class="flex justify-between items-center py-3.5 ${last ? '' : 'border-b border-divider/40'}">
+            <span class="text-textMuted text-[15px]">${label}</span>
+            <span class="font-mono text-[15px] text-[#e5e5ea]">${value}</span>
+        </div>`;
     }
 
-    let redeemSection = '';
-    if (depleted) {
-      redeemSection = `<div class="redeem-msg redeem-err">Supply depleted — no more redemptions available.</div>`;
-    } else if (alreadyRedeemed) {
-      redeemSection = `<div class="redeem-msg redeem-done">You already redeemed this tag.</div>`;
-    } else {
-      redeemSection = `<button class="btn btn-redeem" id="redeemBtn" onclick="redeem()">Redeem</button><div id="redeemMsg"></div>`;
-    }
+    if (status === 'valid') {
+        const tagId = p.get('tag_id') || '';
+        const name = p.get('tag_name') || 'Unknown';
+        const uid = p.get('uid') || '—';
+        const counter = p.get('counter') || '—';
+        const ts = p.get('ts') ? new Date(parseInt(p.get('ts'))) : null;
+        const supply = p.get('supply') ? parseInt(p.get('supply')) : 0;
+        const redeemed = p.get('redeemed') ? parseInt(p.get('redeemed')) : 0;
+        const hasSupply = supply > 0;
+        const depleted = hasSupply && redeemed >= supply;
+        const alreadyRedeemed = localStorage.getItem('huitl_redeemed_' + tagId) === '1';
 
-    card.innerHTML = `
-      <div class="icon">&#x2714;</div>
-      <h1>VERIFICATION RESULT</h1>
-      <div class="status s-valid">AUTHENTIC</div>
-      <div class="details">
-        <div class="row"><span class="label">Tag</span><span class="value">${esc(name)}</span></div>
-        <div class="row"><span class="label">Chip UID</span><span class="value">${esc(uid)}</span></div>
-        <div class="row"><span class="label">Read #</span><span class="value">${esc(counter)}</span></div>
-        ${supplyRow}
-        <div class="row"><span class="label">Verified</span><span class="value">${esc(ts)}</span></div>
-      </div>
-      ${redeemSection}`;
+        const tsDisplay = ts ? `<div class="font-mono text-[15px] text-[#e5e5ea] flex flex-col items-end leading-tight">
+            <span>${ts.toLocaleDateString()},</span><span>${ts.toLocaleTimeString()}</span></div>` : '—';
 
-    window.redeem = async function() {
-      const btn = document.getElementById('redeemBtn');
-      const msg = document.getElementById('redeemMsg');
-      btn.disabled = true;
-      btn.className = 'btn btn-disabled';
-      btn.textContent = 'Redeeming...';
-
-      try {
-        const r = await fetch('/api/redeem', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tag_id: tagId }),
-        });
-        const d = await r.json();
-
-        if (d.status === 'ok') {
-          localStorage.setItem('huitl_redeemed_' + tagId, '1');
-          btn.style.display = 'none';
-          msg.className = 'redeem-msg redeem-ok';
-          msg.innerHTML = 'Redeemed!' + (d.remaining !== null ? ' (' + d.remaining + ' remaining)' : '');
-        } else if (d.status === 'depleted') {
-          btn.style.display = 'none';
-          msg.className = 'redeem-msg redeem-err';
-          msg.textContent = 'Supply depleted — no more redemptions available.';
-        } else {
-          btn.style.display = 'none';
-          msg.className = 'redeem-msg redeem-err';
-          msg.textContent = d.error || 'Redemption failed.';
+        let supplyRow = '';
+        if (hasSupply) {
+            supplyRow = `<div class="flex justify-between items-center py-3.5 border-b border-divider/40">
+                <span class="text-textMuted text-[15px]">Available</span>
+                <span class="font-mono text-[15px] text-[#e5e5ea]"><span class="mr-2">${supply - redeemed}</span>/<span class="ml-2">${supply}</span></span>
+            </div>`;
         }
-      } catch (e) {
-        msg.className = 'redeem-msg redeem-err';
-        msg.textContent = 'Network error. Try again.';
-        btn.className = 'btn btn-redeem';
-        btn.disabled = false;
-        btn.textContent = 'Redeem';
-      }
-    };
 
-  } else if (status === 'replay') {
-    const name = p.get('tag_name') || '';
-    card.innerHTML = `
-      <div class="icon">&#x26A0;</div>
-      <h1>VERIFICATION RESULT</h1>
-      <div class="status s-replay">STALE READ</div>
-      <p class="msg">This read has already been seen${name ? ' for <strong>' + esc(name) + '</strong>' : ''}.<br>Tap the chip again for a fresh verification.</p>`;
-  } else if (status === 'invalid') {
-    card.innerHTML = `
-      <div class="icon">&#x2718;</div>
-      <h1>VERIFICATION RESULT</h1>
-      <div class="status s-invalid">FAILED</div>
-      <p class="msg">Could not verify this chip.<br>It may be unregistered or counterfeit.</p>`;
-  } else {
-    card.innerHTML = `
-      <div class="icon">&#x2718;</div>
-      <h1>VERIFICATION RESULT</h1>
-      <div class="status s-error">ERROR</div>
-      <p class="msg">An unexpected error occurred during verification.</p>`;
-  }
+        let redeemSection = '';
+        if (depleted) {
+            redeemSection = `<div class="w-full mt-6 text-center text-[15px] text-badgeRed/80 bg-badgeRedBg rounded-xl py-3 px-4 border border-badgeRed/20">Supply depleted — no more redemptions available.</div>`;
+        } else if (alreadyRedeemed) {
+            redeemSection = `<div class="w-full mt-6 text-center text-[15px] text-textMuted bg-innerCardBg rounded-xl py-3 px-4 border border-divider/50">You already redeemed this tag.</div>`;
+        } else {
+            redeemSection = `<button class="w-full bg-btnGreen hover:bg-[#34e275] active:bg-[#28be5f] transition-colors text-black font-bold text-[17px] rounded-xl py-4 mt-8 flex items-center justify-center tracking-wide" id="redeemBtn" onclick="redeem()">Redeem</button><div id="redeemMsg"></div>`;
+        }
+
+        card.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#48484a] mb-5" viewBox="0 0 256 256">
+                <path fill="currentColor" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+            </svg>
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6] mb-4">VERIFICATION RESULT</h1>
+            <div class="border-[1.5px] border-badgeGreen bg-badgeBg text-[#2ea043] px-6 py-2 rounded-md font-bold text-[15px] tracking-wider mb-8 uppercase">Authentic</div>
+            <div class="w-full bg-innerCardBg rounded-xl px-4 py-2 border border-divider/50 shadow-inner">
+                ${row('Tag', esc(name))}
+                ${row('Chip UID', '<span class="tracking-tight">' + esc(uid) + '</span>')}
+                ${row('Read #', esc(counter))}
+                ${supplyRow}
+                <div class="flex justify-between items-start py-3.5 pt-4">
+                    <span class="text-textMuted text-[15px] mt-0.5">Verified</span>
+                    ${tsDisplay}
+                </div>
+            </div>
+            ${redeemSection}`;
+
+        window.redeem = async function() {
+            const btn = document.getElementById('redeemBtn');
+            const msg = document.getElementById('redeemMsg');
+            btn.disabled = true;
+            btn.className = 'w-full bg-[#2c2c2e] text-[#636366] font-bold text-[17px] rounded-xl py-4 mt-8 flex items-center justify-center tracking-wide cursor-not-allowed';
+            btn.textContent = 'Redeeming...';
+            try {
+                const r = await fetch('/api/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tag_id: tagId }) });
+                const d = await r.json();
+                if (d.status === 'ok') {
+                    localStorage.setItem('huitl_redeemed_' + tagId, '1');
+                    btn.style.display = 'none';
+                    msg.className = 'w-full mt-6 text-center text-[15px] text-[#2ea043] bg-badgeBg rounded-xl py-3 px-4 border border-badgeGreen/20';
+                    msg.innerHTML = 'Redeemed!' + (d.remaining !== null ? ' <span class="font-mono">(' + d.remaining + ' remaining)</span>' : '');
+                } else if (d.status === 'depleted') {
+                    btn.style.display = 'none';
+                    msg.className = 'w-full mt-6 text-center text-[15px] text-badgeRed/80 bg-badgeRedBg rounded-xl py-3 px-4 border border-badgeRed/20';
+                    msg.textContent = 'Supply depleted — no more redemptions available.';
+                } else {
+                    btn.style.display = 'none';
+                    msg.className = 'w-full mt-6 text-center text-[15px] text-badgeRed/80 bg-badgeRedBg rounded-xl py-3 px-4 border border-badgeRed/20';
+                    msg.textContent = d.error || 'Redemption failed.';
+                }
+            } catch (e) {
+                msg.className = 'w-full mt-6 text-center text-[15px] text-badgeRed/80 bg-badgeRedBg rounded-xl py-3 px-4 border border-badgeRed/20';
+                msg.textContent = 'Network error. Try again.';
+                btn.className = 'w-full bg-btnGreen hover:bg-[#34e275] active:bg-[#28be5f] transition-colors text-black font-bold text-[17px] rounded-xl py-4 mt-8 flex items-center justify-center tracking-wide';
+                btn.disabled = false;
+                btn.textContent = 'Redeem';
+            }
+        };
+
+    } else if (status === 'replay') {
+        const name = p.get('tag_name') || '';
+        card.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#48484a] mb-5" viewBox="0 0 256 256">
+                <path fill="currentColor" d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+            </svg>
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6] mb-4">VERIFICATION RESULT</h1>
+            <div class="border-[1.5px] border-badgeYellow bg-badgeYellowBg text-badgeYellow px-6 py-2 rounded-md font-bold text-[15px] tracking-wider mb-8 uppercase">Stale Read</div>
+            <p class="text-textMuted text-[15px] text-center leading-relaxed px-2">This read has already been seen${name ? ' for <strong class="text-textPrimary">' + esc(name) + '</strong>' : ''}.<br>Tap the chip again for a fresh verification.</p>`;
+
+    } else if (status === 'invalid') {
+        card.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#48484a] mb-5" viewBox="0 0 256 256">
+                <path fill="currentColor" d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+            </svg>
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6] mb-4">VERIFICATION RESULT</h1>
+            <div class="border-[1.5px] border-badgeRed bg-badgeRedBg text-badgeRed px-6 py-2 rounded-md font-bold text-[15px] tracking-wider mb-8 uppercase">Failed</div>
+            <p class="text-textMuted text-[15px] text-center leading-relaxed px-2">Could not verify this chip.<br>It may be unregistered or counterfeit.</p>`;
+
+    } else {
+        card.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#48484a] mb-5" viewBox="0 0 256 256">
+                <path fill="currentColor" d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+            </svg>
+            <h1 class="text-[18px] font-bold tracking-widest text-[#d1d1d6] mb-4">VERIFICATION RESULT</h1>
+            <div class="border-[1.5px] border-badgeRed bg-badgeRedBg text-badgeRed px-6 py-2 rounded-md font-bold text-[15px] tracking-wider mb-8 uppercase">Error</div>
+            <p class="text-textMuted text-[15px] text-center leading-relaxed px-2">An unexpected error occurred during verification.</p>`;
+    }
 </script>
 </body>
 </html>

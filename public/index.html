@@ -1,31 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>HUITL</title>
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box}
-    body{font-family:-apple-system,system-ui,sans-serif;background:#0a0a0a;color:#e5e5e5;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem}
-    .card{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:2.5rem;width:100%;max-width:400px;text-align:center}
-    h1{font-size:1.8rem;margin-bottom:.5rem;letter-spacing:.05em}
-    p{color:#9ca3af;margin-bottom:2rem;font-size:.95rem;line-height:1.5}
-    .links{display:flex;flex-direction:column;gap:.75rem}
-    a{display:block;padding:.85rem;border-radius:8px;text-decoration:none;font-size:1rem;font-weight:600}
-    a.primary{background:#22c55e;color:#0a0a0a}
-    a.secondary{border:1px solid #333;color:#e5e5e5}
-    a.secondary:hover{border-color:#22c55e;color:#22c55e}
-    .mono{font-family:monospace;font-size:.8rem;color:#6b7280;margin-top:2rem}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>HUITL</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        appBg: '#09090b',
+                        cardBg: '#1c1c1e',
+                        innerCardBg: '#121214',
+                        textMuted: '#8e8e93',
+                        textPrimary: '#e5e5ea',
+                        btnGreen: '#2dd46c',
+                        divider: '#2c2c2e',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    </style>
 </head>
-<body>
-  <div class="card">
-    <h1>HUITL</h1>
-    <p>NFC verification protocol.<br>Tap a chip to verify authenticity.</p>
-    <div class="links">
-      <a href="/admin.html" class="secondary">Admin</a>
-    </div>
-    <div class="mono">NTAG 424 DNA &middot; SUN &middot; EncPICCData</div>
-  </div>
+<body class="bg-appBg text-textPrimary flex flex-col min-h-screen w-full font-sans selection:bg-btnGreen/30">
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-10 w-full">
+
+        <div class="w-full max-w-[420px] bg-cardBg rounded-[28px] p-6 pb-8 flex flex-col items-center shadow-2xl shadow-black/50 border border-white/[0.02]">
+
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-[#48484a] mb-5" viewBox="0 0 256 256">
+                <path fill="currentColor" d="M224,56H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40V56H32A16,16,0,0,0,16,72V200a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V72A16,16,0,0,0,224,56ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8V56H96ZM224,200H32V72H224V200Zm-64-56a8,8,0,0,1-8,8H136v16a8,8,0,0,1-16,0V152H104a8,8,0,0,1,0-16h16V120a8,8,0,0,1,16,0v16h16A8,8,0,0,1,160,144Z"></path>
+            </svg>
+
+            <h1 class="text-[28px] font-bold tracking-[0.15em] text-textPrimary mb-2">HUITL</h1>
+            <p class="text-textMuted text-[15px] text-center leading-relaxed mb-8">NFC verification protocol.<br>Tap a chip to verify authenticity.</p>
+
+            <div class="w-full bg-innerCardBg rounded-xl px-4 py-2 border border-divider/50 shadow-inner mb-8">
+                <div class="flex items-center gap-3 py-3.5 border-b border-divider/40">
+                    <i class="ph ph-fingerprint text-textMuted text-[20px]"></i>
+                    <span class="text-textMuted text-[15px]">NTAG 424 DNA</span>
+                </div>
+                <div class="flex items-center gap-3 py-3.5 border-b border-divider/40">
+                    <i class="ph ph-shield-check text-textMuted text-[20px]"></i>
+                    <span class="text-textMuted text-[15px]">SUN Authentication</span>
+                </div>
+                <div class="flex items-center gap-3 py-3.5">
+                    <i class="ph ph-lock-key text-textMuted text-[20px]"></i>
+                    <span class="text-textMuted text-[15px]">EncPICCData + CMAC</span>
+                </div>
+            </div>
+
+            <a href="/admin.html" class="w-full bg-innerCardBg hover:bg-divider/60 transition-colors text-textPrimary font-semibold text-[15px] rounded-xl py-3.5 flex items-center justify-center gap-2 border border-divider/50">
+                <i class="ph ph-gear-six text-[18px]"></i>
+                Admin
+            </a>
+
+        </div>
+
+        <div class="mt-10 mb-4 text-[#48484a] font-mono text-[13px] tracking-widest text-center">HUITL Protocol</div>
+
+    </main>
+
 </body>
 </html>
